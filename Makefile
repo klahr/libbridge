@@ -7,7 +7,7 @@ LIB_NAME        := libbridge.so
 ORG_HEADER_NAME := libbridge.h
 HEADER_NAME     := bridge.h
 
-GO_SRC := bridge.go
+GO_SRC := bridge.go convert.go
 
 all: $(LIB_DIR)/$(LIB_NAME) $(INCLUDE_DIR)/$(HEADER_NAME)
 

@@ -57,6 +57,13 @@ typedef enum {
 	SEAT_WEST
 }seat_t;
 
+typedef enum {
+	PAIR_NONE = 0,
+	PAIR_NS,
+	PAIR_EW,
+	PAIR_BOTH
+}pair_t;
+
 typedef struct {
 	card_t hand[13];
 }player_t;
@@ -64,6 +71,7 @@ typedef struct {
 typedef struct {
 	deck_t deck;
 	seat_t dealer;
+	pair_t vulnerable;
 	player_t players[4];
 } game_t;
 
@@ -78,7 +86,10 @@ typedef struct {
 
 */
 import "C"
-import "unsafe"
+import (
+	"strings"
+	"unsafe"
+)
 
 func Deck_Init(d *C.deck_t) {
 	suits := []C.suit_t{C.SUIT_CLUBS, C.SUIT_DIAMONDS, C.SUIT_HEARTS, C.SUIT_SPADES}
@@ -96,18 +107,31 @@ func Deck_Init(d *C.deck_t) {
 }
 
 //export Game_Init
-func Game_Init(g *C.game_t) {
-	g.dealer = C.SEAT_NORTH
+func Game_Init(g *C.game_t, dealer C.seat_t, vulnerable C.pair_t) {
+	g.dealer = dealer
+	g.vulnerable = vulnerable
 	Deck_Init(&g.deck)
 }
 
 //export Game_GetState
 func Game_GetState(g *C.game_t, buffer *C.char, size C.int) C.int {
-	b := []byte("Hello, World!")
+	var sb strings.Builder
+	sb.WriteString("D ")
+	sb.WriteByte(ToDealer(int(g.dealer)))
+	sb.WriteString(" " + ToVulnerable(int(g.vulnerable)))
+
+	// TODO: Add the rest of the state.
+
+	b := []byte(sb.String())
 	dst := unsafe.Slice((*byte)(unsafe.Pointer(buffer)), size)
 	copy(dst, b)
 	dst[len(b)] = 0
 	return C.int(len(b))
+}
+
+//export Game_SetState
+func Game_SetState(g *C.game_t, buffer *C.char) {
+	// TODO.
 }
 
 func main() {}
