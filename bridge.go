@@ -3,11 +3,13 @@ package main
 /*
 typedef enum {
 	ERR_NONE = 0,
-	ERR_INVALID_BID
+	ERR_INVALID_BID,
+	ERR_INVALID_CARD
 }err_t;
 
 typedef enum {
-	SUIT_CLUBS = 1,
+	SUIT_NONE = 0,
+	SUIT_CLUBS,
 	SUIT_DIAMONDS,
 	SUIT_HEARTS,
 	SUIT_SPADES
@@ -99,11 +101,16 @@ typedef struct {
 }player_t;
 
 typedef struct {
+	card_t cards[4];
+}trick_t;
+
+typedef struct {
 	deck_t deck;
 	seat_t dealer;
 	pair_t vulnerable;
 	player_t players[4];
 	auction_t auction;
+	trick_t tricks[13];
 } game_t;
 
 typedef struct {
@@ -155,6 +162,11 @@ func Game_Init(g *C.game_t, dealer C.seat_t, vulnerable C.pair_t) {
 	for i := 0; i < 38; i++ {
 		g.auction.bids[i] = C.BID_NONE
 	}
+	for i := 0; i < 13; i++ {
+		for j := 0; j < 4; j++ {
+			g.tricks[i].cards[j] = C.card_t{C.SUIT_NONE, C.RANK_NONE}
+		}
+	}
 }
 
 //export Game_Bid
@@ -185,6 +197,19 @@ func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
 		}
 	}
 	return C.ERR_NONE
+}
+
+//export Game_PlayCard
+func Game_PlayCard(g *C.game_t, c C.card_t) C.err_t {
+	for i := 0; i < 13; i++ {
+		for j := 0; j < 4; j++ {
+			if g.tricks[i].cards[j].suit == C.SUIT_NONE {
+				g.tricks[i].cards[j] = c
+				return C.ERR_NONE
+			}
+		}
+	}
+	return C.ERR_INVALID_CARD
 }
 
 //export Game_GetState

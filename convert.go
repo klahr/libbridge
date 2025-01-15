@@ -30,8 +30,6 @@ func FromDealer(s byte) int {
 
 func ToVulnerable(s int) string {
 	switch s {
-	case 0:
-		return "-"
 	case 1:
 		return "NS"
 	case 2:
@@ -58,13 +56,13 @@ func FromVulnerable(s string) int {
 
 func ToSuit(s int) byte {
 	switch s {
-	case 0:
-		return 'C'
 	case 1:
-		return 'D'
+		return 'C'
 	case 2:
-		return 'H'
+		return 'D'
 	case 3:
+		return 'H'
+	case 4:
 		return 'S'
 	}
 	return 0
@@ -73,13 +71,13 @@ func ToSuit(s int) byte {
 func FromSuit(s byte) int {
 	switch s {
 	case 'C':
-		return 0
-	case 'D':
 		return 1
-	case 'H':
+	case 'D':
 		return 2
-	case 'S':
+	case 'H':
 		return 3
+	case 'S':
+		return 4
 	}
 	return -1
 }
