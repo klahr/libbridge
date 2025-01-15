@@ -4,7 +4,8 @@ package main
 typedef enum {
 	ERR_NONE = 0,
 	ERR_INVALID_BID,
-	ERR_INVALID_CARD
+	ERR_INVALID_CARD,
+	ERR_INVALID_STATE
 }err_t;
 
 typedef enum {
@@ -156,6 +157,19 @@ import (
 	"unsafe"
 )
 
+//export Game_Print
+func Game_Print(g *C.game_t) {
+	fmt.Printf("Dealer: %d\n", g.dealer)
+	fmt.Printf("Vulnerable: %d\n", g.vulnerable)
+	for i := 0; i < 4; i++ {
+		fmt.Printf("Player %d: ", i)
+		for j := 0; j < 13; j++ {
+			fmt.Printf("%d ", g.players[i].hand[j])
+		}
+		fmt.Println()
+	}
+}
+
 func Deck_Init(d *C.deck_t, shuffle bool) {
 	for i := 0; i < 52; i++ {
 		d.cards[i] = C.card_t(i + 1)
@@ -185,6 +199,68 @@ func Game_Init(g *C.game_t, dealer C.seat_t, vulnerable C.pair_t) {
 			g.tricks[i].cards[j] = C.CARD_NONE
 		}
 	}
+}
+
+//export Game_InitWithState
+func Game_InitWithState(g *C.game_t, state *C.char) C.err_t {
+	lines := strings.Split(C.GoString(state), "\n")
+
+	for _, line := range lines {
+		if len(line) == 0 {
+			continue
+		}
+		switch line[0] {
+		case 'D':
+			deal := strings.Split(line[2:], " ")
+			if len(deal) != 6 {
+				return C.ERR_INVALID_STATE
+			}
+			g.dealer = C.seat_t(FromDealer(deal[0][0]))
+			g.vulnerable = C.pair_t(FromVulnerable(deal[1]))
+			for i := 0; i < 4; i++ {
+				hand := strings.Split(deal[i+2], ".")
+				if len(hand) != 4 {
+					return C.ERR_INVALID_STATE
+				}
+				j := 0
+				for k := 0; k < 4; k++ {
+					for _, c := range hand[k] {
+						switch k {
+						case 0:
+							g.players[i].hand[j] = C.card_t(FromCard(string(c) + "C"))
+						case 1:
+							g.players[i].hand[j] = C.card_t(FromCard(string(c) + "D"))
+						case 2:
+							g.players[i].hand[j] = C.card_t(FromCard(string(c) + "H"))
+						case 3:
+							g.players[i].hand[j] = C.card_t(FromCard(string(c) + "S"))
+						default:
+							return C.ERR_INVALID_STATE
+						}
+						j++
+					}
+				}
+			}
+			/*
+				case 'A':
+					bids := strings.Split(line[2:], " ")
+					for i := 0; i < len(bids); i++ {
+						g.auction.bids[i] = C.bid_t(FromBid(bids[i]))
+					}
+				case 'T':
+					tricks := strings.Split(line[2:], " ")
+					for i := 0; i < len(tricks); i++ {
+						cards := strings.Split(tricks[i], " ")
+						for j := 0; j < len(cards); j++ {
+							g.tricks[i].cards[j] = C.card_t(FromCard(cards[j]))
+						}
+					}
+				default:
+					return C.ERR_INVALID_STATE
+			*/
+		}
+	}
+	return C.ERR_NONE
 }
 
 //export Game_Bid
@@ -257,25 +333,26 @@ func Game_GetState(g *C.game_t, buffer *C.char, size C.int) C.int {
 		}
 		sb.WriteString(fmt.Sprintf(" %s.%s.%s.%s", clubs, diamonds, hearts, spades))
 	}
+	/*
 
-	sb.WriteString("\nA")
-	for i := 0; i < 38; i++ {
-		if g.auction.bids[i] == C.BID_NONE {
-			break
-		}
-		sb.WriteString(" " + ToBid(int(g.auction.bids[i])))
-	}
-
-cardLoop:
-	for i := 0; i < 13; i++ {
-		sb.WriteString("\nT")
-		for j := 0; j < 4; j++ {
-			if g.tricks[i].cards[j] == C.CARD_NONE {
-				break cardLoop
+			sb.WriteString("\nA")
+			for i := 0; i < 38; i++ {
+				if g.auction.bids[i] == C.BID_NONE {
+					break
+				}
+				sb.WriteString(" " + ToBid(int(g.auction.bids[i])))
 			}
-			sb.WriteString(" " + ToCard(int(g.tricks[i].cards[j])))
-		}
-	}
+
+		cardLoop:
+			for i := 0; i < 13; i++ {
+				sb.WriteString("\nT")
+				for j := 0; j < 4; j++ {
+					if g.tricks[i].cards[j] == C.CARD_NONE {
+						break cardLoop
+					}
+					sb.WriteString(" " + ToCard(int(g.tricks[i].cards[j])))
+				}
+			}*/
 
 	b := []byte(sb.String())
 	maxCopy := size - 1
@@ -291,11 +368,6 @@ cardLoop:
 	}
 
 	return C.int(len(b))
-}
-
-//export Game_SetState
-func Game_SetState(g *C.game_t, buffer *C.char) {
-	// TODO.
 }
 
 func main() {}

@@ -269,7 +269,7 @@ func FromCard(c string) int {
 	case "QS":
 		return 51
 	case "KS":
-		return 54
+		return 52
 	}
 	return -1
 }
