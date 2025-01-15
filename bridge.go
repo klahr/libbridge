@@ -8,33 +8,59 @@ typedef enum {
 }err_t;
 
 typedef enum {
-	SUIT_NONE = 0,
-	SUIT_CLUBS,
-	SUIT_DIAMONDS,
-	SUIT_HEARTS,
-	SUIT_SPADES
-}suit_t;
-
-typedef enum {
-	RANK_NONE = 0,
-	RANK_ACE,
-	RANK_TWO,
-	RANK_THREE,
-	RANK_FOUR,
-	RANK_FIVE,
-	RANK_SIX,
-	RANK_SEVEN,
-	RANK_EIGHT,
-	RANK_NINE,
-	RANK_TEN,
-	RANK_JACK,
-	RANK_QUEEN,
-	RANK_KING
-}rank_t;
-
-typedef struct {
-	suit_t suit;
-	rank_t rank;
+	CARD_NONE = 0,
+	CARD_ACLUBS,
+	CARD_2CLUBS,
+	CARD_3CLUBS,
+	CARD_4CLUBS,
+	CARD_5CLUBS,
+	CARD_6CLUBS,
+	CARD_7CLUBS,
+	CARD_8CLUBS,
+	CARD_9CLUBS,
+	CARD_TCLUBS,
+	CARD_JCLUBS,
+	CARD_QCLUBS,
+	CARD_KCLUBS,
+	CARD_ADIAMONDS,
+	CARD_2DIAMONDS,
+	CARD_3DIAMONDS,
+	CARD_4DIAMONDS,
+	CARD_5DIAMONDS,
+	CARD_6DIAMONDS,
+	CARD_7DIAMONDS,
+	CARD_8DIAMONDS,
+	CARD_9DIAMONDS,
+	CARD_TDIAMONDS,
+	CARD_JDIAMONDS,
+	CARD_QDIAMONDS,
+	CARD_KDIAMONDS,
+	CARD_AHEARTS,
+	CARD_2HEARTS,
+	CARD_3HEARTS,
+	CARD_4HEARTS,
+	CARD_5HEARTS,
+	CARD_6HEARTS,
+	CARD_7HEARTS,
+	CARD_8HEARTS,
+	CARD_9HEARTS,
+	CARD_THEARTS,
+	CARD_JHEARTS,
+	CARD_QHEARTS,
+	CARD_KHEARTS,
+	CARD_ASPADES,
+	CARD_2SPADES,
+	CARD_3SPADES,
+	CARD_4SPADES,
+	CARD_5SPADES,
+	CARD_6SPADES,
+	CARD_7SPADES,
+	CARD_8SPADES,
+	CARD_9SPADES,
+	CARD_TSPADES,
+	CARD_JSPADES,
+	CARD_QSPADES,
+	CARD_KSPADES
 }card_t;
 
 typedef struct {
@@ -131,17 +157,8 @@ import (
 )
 
 func Deck_Init(d *C.deck_t, shuffle bool) {
-	suits := []C.suit_t{C.SUIT_CLUBS, C.SUIT_DIAMONDS, C.SUIT_HEARTS, C.SUIT_SPADES}
-	ranks := []C.rank_t{C.RANK_ACE, C.RANK_TWO, C.RANK_THREE, C.RANK_FOUR, C.RANK_FIVE, C.RANK_SIX, C.RANK_SEVEN, C.RANK_EIGHT, C.RANK_NINE, C.RANK_TEN, C.RANK_JACK, C.RANK_QUEEN, C.RANK_KING}
-
-	var index C.int = 0
-
-	for _, s := range suits {
-		for _, r := range ranks {
-			d.cards[index].suit = s
-			d.cards[index].rank = r
-			index++
-		}
+	for i := 0; i < 52; i++ {
+		d.cards[i] = C.card_t(i + 1)
 	}
 
 	if shuffle {
@@ -159,12 +176,13 @@ func Game_Init(g *C.game_t, dealer C.seat_t, vulnerable C.pair_t) {
 			g.players[i].hand[j] = g.deck.cards[i*13+j]
 		}
 	}
+
 	for i := 0; i < 38; i++ {
 		g.auction.bids[i] = C.BID_NONE
 	}
 	for i := 0; i < 13; i++ {
 		for j := 0; j < 4; j++ {
-			g.tricks[i].cards[j] = C.card_t{C.SUIT_NONE, C.RANK_NONE}
+			g.tricks[i].cards[j] = C.CARD_NONE
 		}
 	}
 }
@@ -203,7 +221,7 @@ func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
 func Game_PlayCard(g *C.game_t, c C.card_t) C.err_t {
 	for i := 0; i < 13; i++ {
 		for j := 0; j < 4; j++ {
-			if g.tricks[i].cards[j].suit == C.SUIT_NONE {
+			if g.tricks[i].cards[j] == C.CARD_NONE {
 				g.tricks[i].cards[j] = c
 				return C.ERR_NONE
 			}
@@ -225,15 +243,16 @@ func Game_GetState(g *C.game_t, buffer *C.char, size C.int) C.int {
 		hearts := ""
 		spades := ""
 		for j := 0; j < 13; j++ {
-			switch int(g.players[i].hand[j].suit) {
-			case int(C.SUIT_CLUBS):
-				clubs += string(ToRank(int(g.players[i].hand[j].rank)))
-			case int(C.SUIT_DIAMONDS):
-				diamonds += string(ToRank(int(g.players[i].hand[j].rank)))
-			case int(C.SUIT_HEARTS):
-				hearts += string(ToRank(int(g.players[i].hand[j].rank)))
-			case int(C.SUIT_SPADES):
-				spades += string(ToRank(int(g.players[i].hand[j].rank)))
+			c := ToCard(int(g.players[i].hand[j]))
+			switch c[1] {
+			case 'C':
+				clubs += string(c[0])
+			case 'D':
+				diamonds += string(c[0])
+			case 'H':
+				hearts += string(c[0])
+			case 'S':
+				spades += string(c[0])
 			}
 		}
 		sb.WriteString(fmt.Sprintf(" %s.%s.%s.%s", clubs, diamonds, hearts, spades))
@@ -247,10 +266,21 @@ func Game_GetState(g *C.game_t, buffer *C.char, size C.int) C.int {
 		sb.WriteString(" " + ToBid(int(g.auction.bids[i])))
 	}
 
+cardLoop:
+	for i := 0; i < 13; i++ {
+		sb.WriteString("\nT")
+		for j := 0; j < 4; j++ {
+			if g.tricks[i].cards[j] == C.CARD_NONE {
+				break cardLoop
+			}
+			sb.WriteString(" " + ToCard(int(g.tricks[i].cards[j])))
+		}
+	}
+
 	b := []byte(sb.String())
-	maxCopy := size - 1 // Leave space for null termination
+	maxCopy := size - 1
 	if maxCopy < 0 {
-		maxCopy = 0 // Avoid negative copy size
+		maxCopy = 0
 	}
 
 	dst := unsafe.Slice((*byte)(unsafe.Pointer(buffer)), size)

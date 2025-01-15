@@ -10,8 +10,16 @@ int main() {
 	Game_Bid(&g, BID_PASS);
 	Game_Bid(&g, BID_PASS);
 
-	char buffer[100];
-	Game_GetState(&g, buffer, 100);
+	Game_PlayCard(&g, CARD_2CLUBS);
+	Game_PlayCard(&g, CARD_4CLUBS);
+	Game_PlayCard(&g, CARD_7CLUBS);
+	Game_PlayCard(&g, CARD_TCLUBS);
+	Game_PlayCard(&g, CARD_4DIAMONDS);
+	Game_PlayCard(&g, CARD_6DIAMONDS);
+	Game_PlayCard(&g, CARD_8DIAMONDS);
+
+	char buffer[1024];
+	Game_GetState(&g, buffer, 1024);
 	printf("%s\n", buffer);
 	return 0;
 }
