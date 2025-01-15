@@ -4,10 +4,12 @@
 int main() {
 	game_t g;
 	Game_Init(&g, SEAT_EAST, PAIR_EW);
+	Game_Bid(&g, BID_2NT);
+	Game_Bid(&g, BID_3DIAMONDS);
+	Game_Bid(&g, BID_PASS);
+	Game_Bid(&g, BID_PASS);
+	Game_Bid(&g, BID_PASS);
 
-	for (int i = 0; i < 52; i++) {
-		printf("%d %d\n", g.deck.cards[i].suit, g.deck.cards[i].rank);
-	}
 	char buffer[100];
 	Game_GetState(&g, buffer, 100);
 	printf("%s\n", buffer);

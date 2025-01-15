@@ -2,6 +2,11 @@ package main
 
 /*
 typedef enum {
+	ERR_NONE = 0,
+	ERR_INVALID_BID
+}err_t;
+
+typedef enum {
 	SUIT_CLUBS = 1,
 	SUIT_DIAMONDS,
 	SUIT_HEARTS,
@@ -39,11 +44,36 @@ typedef enum {
 	BID_PASS,
 	BID_DOUBLE,
 	BID_REDOUBLE,
-	BID_CLUBS,
-	BID_DIAMONDS,
-	BID_HEARTS,
-	BID_SPADES,
-	BID_NOTRUMP
+	BID_2CLUBS,
+	BID_2DIAMONDS,
+	BID_2HEARTS,
+	BID_2SPADES,
+	BID_2NT,
+	BID_3CLUBS,
+	BID_3DIAMONDS,
+	BID_3HEARTS,
+	BID_3SPADES,
+	BID_3NT,
+	BID_4CLUBS,
+	BID_4DIAMONDS,
+	BID_4HEARTS,
+	BID_4SPADES,
+	BID_4NT,
+	BID_5CLUBS,
+	BID_5DIAMONDS,
+	BID_5HEARTS,
+	BID_5SPADES,
+	BID_5NT,
+	BID_6CLUBS,
+	BID_6DIAMONDS,
+	BID_6HEARTS,
+	BID_6SPADES,
+	BID_6NT,
+	BID_7CLUBS,
+	BID_7DIAMONDS,
+	BID_7HEARTS,
+	BID_7SPADES,
+	BID_7NT
 }bid_t;
 
 typedef struct {
@@ -73,13 +103,14 @@ typedef struct {
 	seat_t dealer;
 	pair_t vulnerable;
 	player_t players[4];
+	auction_t auction;
 } game_t;
 
 typedef struct {
 }log_t;
 
 // Log example
-// Deal    : D n ew J86.AJT7.AKQJ.AT 35.K45.5432.9876 9.Q9863.T98.5432 K742.AJ2.76.KQJ
+// Deal    : D N EW J86.AJT7.AKQJ.AT 35.K45.5432.9876 9.Q9863.T98.5432 K742.AJ2.76.KQJ
 // Auction : A 2c 2nt - - -
 // Trick   : T 2c 3c 4c 5c
 // Trick   : T 5d 6d jd kd
@@ -121,6 +152,39 @@ func Game_Init(g *C.game_t, dealer C.seat_t, vulnerable C.pair_t) {
 			g.players[i].hand[j] = g.deck.cards[i*13+j]
 		}
 	}
+	for i := 0; i < 38; i++ {
+		g.auction.bids[i] = C.BID_NONE
+	}
+}
+
+//export Game_Bid
+func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
+	if b < C.BID_NONE || b > C.BID_7NT {
+		return C.ERR_INVALID_BID
+	}
+
+	for i := 0; i < 38; i++ {
+		if g.auction.bids[i] == C.BID_NONE {
+			if b >= C.BID_2CLUBS {
+				if i > 0 {
+					if b > g.auction.bids[i-1] {
+						g.auction.bids[i] = b
+						break
+					}
+				} else {
+					if b > C.BID_PASS && b < C.BID_2CLUBS {
+						return C.ERR_INVALID_BID
+					}
+					g.auction.bids[i] = b
+					break
+				}
+			} else {
+				g.auction.bids[i] = b
+				break
+			}
+		}
+	}
+	return C.ERR_NONE
 }
 
 //export Game_GetState
@@ -150,12 +214,27 @@ func Game_GetState(g *C.game_t, buffer *C.char, size C.int) C.int {
 		sb.WriteString(fmt.Sprintf(" %s.%s.%s.%s", clubs, diamonds, hearts, spades))
 	}
 
-	// TODO: Add the rest of the state.
+	sb.WriteString("\nA")
+	for i := 0; i < 38; i++ {
+		if g.auction.bids[i] == C.BID_NONE {
+			break
+		}
+		sb.WriteString(" " + ToBid(int(g.auction.bids[i])))
+	}
 
 	b := []byte(sb.String())
+	maxCopy := size - 1 // Leave space for null termination
+	if maxCopy < 0 {
+		maxCopy = 0 // Avoid negative copy size
+	}
+
 	dst := unsafe.Slice((*byte)(unsafe.Pointer(buffer)), size)
-	copy(dst, b)
-	dst[len(b)] = 0
+	copy(dst[:maxCopy], b) // Copy only up to maxCopy bytes
+
+	if size > 0 {
+		dst[maxCopy] = 0 // Ensure null termination
+	}
+
 	return C.int(len(b))
 }
 
