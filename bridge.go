@@ -5,7 +5,8 @@ typedef enum {
 	ERR_NONE = 0,
 	ERR_INVALID_BID,
 	ERR_INVALID_CARD,
-	ERR_INVALID_STATE
+	ERR_INVALID_STATE,
+	ERR_WRONG_STATE
 }err_t;
 
 typedef enum {
@@ -140,8 +141,16 @@ typedef struct {
 	trick_t tricks[13];
 } game_t;
 
+typedef enum {
+	PHASE_AUCTION = 0,
+	PHASE_PLAY,
+	PHASE_DONE
+}phase_t;
+
 typedef struct {
-}log_t;
+	bid_t bid;
+	int doubled;
+}contract_t;
 
 // Log example
 // Deal    : D N EW J86.AJT7.AKQJ.AT 35.K45.5432.9876 9.Q9863.T98.5432 K742.AJ2.76.KQJ
@@ -177,12 +186,13 @@ func Game_Zero(g *C.game_t) {
 
 //export Game_Print
 func Game_Print(g *C.game_t) {
-	fmt.Printf("Dealer: %d\n", g.dealer)
-	fmt.Printf("Vulnerable: %d\n", g.vulnerable)
+	fmt.Printf("Phase : %d\n", Game_GetPhase(g))
+	fmt.Printf("Dealer: %c(%d)\n", ToDealer(int(g.dealer)), g.dealer)
+	fmt.Printf("Vulnerable: %s(%d)\n", ToVulnerable(int(g.vulnerable)), g.vulnerable)
 	for i := 0; i < 4; i++ {
 		fmt.Printf("Player %d: ", i)
 		for j := 0; j < 13; j++ {
-			fmt.Printf("%d ", g.players[i].hand[j])
+			fmt.Printf("%s(%2d) ", ToCard(int(g.players[i].hand[j])), g.players[i].hand[j])
 		}
 		fmt.Println()
 	}
@@ -191,7 +201,7 @@ func Game_Print(g *C.game_t) {
 		if g.auction.bids[i] == C.BID_NONE {
 			break
 		}
-		fmt.Printf("%d ", g.auction.bids[i])
+		fmt.Printf("%s(%d) ", ToBid(int(g.auction.bids[i])), g.auction.bids[i])
 	}
 	fmt.Println()
 trickLoop:
@@ -238,6 +248,69 @@ func Game_Init(g *C.game_t, dealer C.seat_t, vulnerable C.pair_t) {
 			g.tricks[i].cards[j] = C.CARD_NONE
 		}
 	}
+}
+
+//export Game_GetContract
+func Game_GetContract(g *C.game_t) C.contract_t {
+	passes := 0
+	doubled := 0
+	for i := len(g.auction.bids) - 1; i >= 0; i-- {
+		if passes == 3 {
+			if g.auction.bids[i] >= C.BID_2CLUBS {
+				return C.contract_t{
+					bid:     C.bid_t(g.auction.bids[i]),
+					doubled: C.int(doubled),
+				}
+			}
+		}
+		if g.auction.bids[i] == C.BID_NONE {
+			continue
+		}
+		if g.auction.bids[i] == C.BID_PASS {
+			passes++
+		} else if g.auction.bids[i] == C.BID_DOUBLE {
+			if doubled == 0 {
+				doubled = 1
+			}
+		} else if g.auction.bids[i] == C.BID_REDOUBLE {
+			doubled = 2
+		}
+	}
+	return C.contract_t{
+		bid:     C.BID_NONE,
+		doubled: 0,
+	}
+}
+
+//export Game_GetPhase
+func Game_GetPhase(g *C.game_t) C.phase_t {
+	if g.tricks[12].cards[3] != C.CARD_NONE {
+		return C.PHASE_DONE
+	}
+	if Game_GetContract(g).bid == C.BID_NONE {
+		return C.PHASE_AUCTION
+	}
+	return C.PHASE_PLAY
+}
+
+func Game_CardsPlayed(g *C.game_t) int {
+	count := 0
+countLoop:
+	for t := range g.tricks {
+		for c := range g.tricks[t].cards {
+			if g.tricks[t].cards[c] != C.CARD_NONE {
+				count++
+			} else {
+				break countLoop
+			}
+		}
+	}
+	return count
+}
+
+//export Game_WhoIsPlaying
+func Game_WhoIsPlaying(g *C.game_t) C.seat_t {
+	return C.seat_t((int(g.dealer) + Game_CardsPlayed(g)) % 4)
 }
 
 //export Game_InitWithState
@@ -308,6 +381,9 @@ func Game_InitWithState(g *C.game_t, state *C.char) C.err_t {
 
 //export Game_Bid
 func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
+	if Game_GetPhase(g) != C.PHASE_AUCTION {
+		return C.ERR_WRONG_STATE
+	}
 	if b < C.BID_NONE || b > C.BID_7NT {
 		return C.ERR_INVALID_BID
 	}
@@ -319,6 +395,8 @@ func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
 					if b > g.auction.bids[i-1] {
 						g.auction.bids[i] = b
 						break
+					} else {
+						return C.ERR_INVALID_BID
 					}
 				} else {
 					if b > C.BID_PASS && b < C.BID_2CLUBS {
