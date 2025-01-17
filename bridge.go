@@ -65,6 +65,14 @@ typedef enum {
 	CARD_KSPADES
 }card_t;
 
+typedef enum {
+	SUIT_NONE = 0,
+	SUIT_CLUBS,
+	SUIT_DIAMONDS,
+	SUIT_HEARTS,
+	SUIT_SPADES
+}suit_t;
+
 typedef struct {
 	card_t cards[52];
 }deck_t;
@@ -74,6 +82,11 @@ typedef enum {
 	BID_PASS,
 	BID_DOUBLE,
 	BID_REDOUBLE,
+	BID_1CLUBS,
+	BID_1DIAMONDS,
+	BID_1HEARTS,
+	BID_1SPADES,
+	BID_1NT,
 	BID_2CLUBS,
 	BID_2DIAMONDS,
 	BID_2HEARTS,
@@ -186,17 +199,19 @@ func Game_Zero(g *C.game_t) {
 
 //export Game_Print
 func Game_Print(g *C.game_t) {
-	fmt.Printf("Phase : %d\n", Game_GetPhase(g))
-	fmt.Printf("Dealer: %c(%d)\n", ToDealer(int(g.dealer)), g.dealer)
+	fmt.Printf("Phase     : %d\n", Game_GetPhase(g))
+	fmt.Printf("Dealer    : %c(%d)\n", ToDealer(int(g.dealer)), g.dealer)
 	fmt.Printf("Vulnerable: %s(%d)\n", ToVulnerable(int(g.vulnerable)), g.vulnerable)
+	fmt.Printf("Contract  : %s(%d)\n", ToBid(int(Game_GetContract(g).bid)), Game_GetContract(g).bid)
+	fmt.Printf("Trump     : %s(%d)\n", ToSuit(int(Game_GetTrump(g))), Game_GetTrump(g))
 	for i := 0; i < 4; i++ {
-		fmt.Printf("Player %d: ", i)
+		fmt.Printf("Player %d  : ", i)
 		for j := 0; j < 13; j++ {
 			fmt.Printf("%s(%2d) ", ToCard(int(g.players[i].hand[j])), g.players[i].hand[j])
 		}
 		fmt.Println()
 	}
-	fmt.Print("Auction : ")
+	fmt.Print("Auction   : ")
 	for i := 0; i < 38; i++ {
 		if g.auction.bids[i] == C.BID_NONE {
 			break
@@ -206,7 +221,7 @@ func Game_Print(g *C.game_t) {
 	fmt.Println()
 trickLoop:
 	for i := 0; i < 13; i++ {
-		fmt.Printf("Trick %d : ", i)
+		fmt.Printf("Trick %d   : ", i)
 		for j := 0; j < 4; j++ {
 			if g.tricks[i].cards[j] == C.CARD_NONE {
 				break trickLoop
@@ -306,6 +321,39 @@ countLoop:
 		}
 	}
 	return count
+}
+
+func Game_HasCard(p *C.player_t, c C.card_t) bool {
+	for i := 0; i < 13; i++ {
+		if p.hand[i] == c {
+			return true
+		}
+	}
+	return false
+}
+
+func Game_IsPlayed(g *C.game_t, c C.card_t) bool {
+	for t := range g.tricks {
+		for i := range g.tricks[t].cards {
+			if g.tricks[t].cards[i] == c {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func Game_IsPlayable(g *C.game_t, p *C.player_t, c C.card_t) bool {
+	return Game_HasCard(p, c) && !Game_IsPlayed(g, c)
+}
+
+//export Game_GetTrump
+func Game_GetTrump(g *C.game_t) C.suit_t {
+	contract := Game_GetContract(g)
+	if contract.bid >= C.BID_1CLUBS && contract.bid <= C.BID_7NT {
+		return C.suit_t(contract.bid/5 - 1)
+	}
+	return C.SUIT_NONE
 }
 
 //export Game_WhoIsPlaying
@@ -416,11 +464,13 @@ func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
 
 //export Game_PlayCard
 func Game_PlayCard(g *C.game_t, c C.card_t) C.err_t {
-	for i := 0; i < 13; i++ {
-		for j := 0; j < 4; j++ {
-			if g.tricks[i].cards[j] == C.CARD_NONE {
-				g.tricks[i].cards[j] = c
-				return C.ERR_NONE
+	if Game_IsPlayable(g, &g.players[int(Game_WhoIsPlaying(g))], c) {
+		for i := 0; i < 13; i++ {
+			for j := 0; j < 4; j++ {
+				if g.tricks[i].cards[j] == C.CARD_NONE {
+					g.tricks[i].cards[j] = c
+					return C.ERR_NONE
+				}
 			}
 		}
 	}

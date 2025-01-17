@@ -4,14 +4,16 @@
 
 int play() {
 	game_t g;
-	Game_Init(&g, SEAT_EAST, PAIR_NONE);
+	//Game_Init(&g, SEAT_EAST, PAIR_NONE);
+	char* state = "D E EW 6.97J3.5K6AJ.5A6 J8K7A.5T.82.T287 T54.84AQ.3.KJ493 Q923.K62.Q9T47.Q\nA 2NT 3D Pass Pass Pass\nT 2C 4C 7C TC\nT 4D 6D 8D";
+	Game_InitWithState(&g, state);
 
 	char input[32];
 
 	printf("Let's play Bridge! Type 'exit' to quit.\n");
 
 	while (1) {
-		printf(": "); // Prompt for input
+		printf("%d: ", Game_WhoIsPlaying(&g)); // Prompt for input
 
 		if (fgets(input, sizeof(input), stdin) == NULL) {
 			printf("error or EOF encountered. exiting\n");

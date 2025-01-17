@@ -28,6 +28,34 @@ func FromDealer(s byte) int {
 	return -1
 }
 
+func ToSuit(s int) string {
+	switch s {
+	case 1:
+		return "C"
+	case 2:
+		return "D"
+	case 3:
+		return "H"
+	case 4:
+		return "S"
+	}
+	return "-"
+}
+
+func FromSuit(s string) int {
+	switch s {
+	case "C":
+		return 0
+	case "D":
+		return 1
+	case "H":
+		return 2
+	case "S":
+		return 3
+	}
+	return -1
+}
+
 func ToVulnerable(s int) string {
 	switch s {
 	case 1:
@@ -285,64 +313,74 @@ func ToBid(b int) string {
 	case 3:
 		return "XX"
 	case 4:
-		return "2C"
+		return "1C"
 	case 5:
-		return "2D"
+		return "1D"
 	case 6:
-		return "2H"
+		return "1H"
 	case 7:
-		return "2S"
+		return "1S"
 	case 8:
-		return "2NT"
+		return "1NT"
 	case 9:
-		return "3C"
+		return "2C"
 	case 10:
-		return "3D"
+		return "2D"
 	case 11:
-		return "3H"
+		return "2H"
 	case 12:
-		return "3S"
+		return "2S"
 	case 13:
-		return "3NT"
+		return "2NT"
 	case 14:
-		return "4C"
+		return "3C"
 	case 15:
-		return "4D"
+		return "3D"
 	case 16:
-		return "4H"
+		return "3H"
 	case 17:
-		return "4S"
+		return "3S"
 	case 18:
-		return "4NT"
+		return "3NT"
 	case 19:
-		return "5C"
+		return "4C"
 	case 20:
-		return "5D"
+		return "4D"
 	case 21:
-		return "5H"
+		return "4H"
 	case 22:
-		return "5S"
+		return "4S"
 	case 23:
-		return "5NT"
+		return "4NT"
 	case 24:
-		return "6C"
+		return "5C"
 	case 25:
-		return "6D"
+		return "5D"
 	case 26:
-		return "6H"
+		return "5H"
 	case 27:
-		return "6S"
+		return "5S"
 	case 28:
-		return "6NT"
+		return "5NT"
 	case 29:
-		return "7C"
+		return "6C"
 	case 30:
-		return "7D"
+		return "6D"
 	case 31:
-		return "7H"
+		return "6H"
 	case 32:
-		return "7S"
+		return "6S"
 	case 33:
+		return "6NT"
+	case 34:
+		return "7C"
+	case 35:
+		return "7D"
+	case 36:
+		return "7H"
+	case 37:
+		return "7S"
+	case 38:
 		return "7NT"
 	}
 	return "-"
@@ -358,66 +396,76 @@ func FromBid(b string) int {
 		return 2
 	case "XX":
 		return 3
-	case "2C":
+	case "1C":
 		return 4
-	case "2D":
+	case "1D":
 		return 5
-	case "2H":
+	case "1H":
 		return 6
-	case "2S":
+	case "1S":
 		return 7
-	case "2NT":
+	case "1NT":
 		return 8
-	case "3C":
+	case "2C":
 		return 9
-	case "3D":
+	case "2D":
 		return 10
-	case "3H":
+	case "2H":
 		return 11
-	case "3S":
+	case "2S":
 		return 12
-	case "3NT":
+	case "2NT":
 		return 13
-	case "4C":
+	case "3C":
 		return 14
-	case "4D":
+	case "3D":
 		return 15
-	case "4H":
+	case "3H":
 		return 16
-	case "4S":
+	case "3S":
 		return 17
-	case "4NT":
+	case "3NT":
 		return 18
-	case "5C":
+	case "4C":
 		return 19
-	case "5D":
+	case "4D":
 		return 20
-	case "5H":
+	case "4H":
 		return 21
-	case "5S":
+	case "4S":
 		return 22
-	case "5NT":
+	case "4NT":
 		return 23
-	case "6C":
+	case "5C":
 		return 24
-	case "6D":
+	case "5D":
 		return 25
-	case "6H":
+	case "5H":
 		return 26
-	case "6S":
+	case "5S":
 		return 27
-	case "6NT":
+	case "5NT":
 		return 28
-	case "7C":
+	case "6C":
 		return 29
-	case "7D":
+	case "6D":
 		return 30
-	case "7H":
+	case "6H":
 		return 31
-	case "7S":
+	case "6S":
 		return 32
-	case "7NT":
+	case "6NT":
 		return 33
+	case "7C":
+		return 34
+	case "7D":
+		return 35
+	case "7H":
+		return 37
+	case "7S":
+		return 37
+	case "7NT":
+		return 38
 	}
 	return -1
 }
