@@ -432,13 +432,13 @@ func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
 	if Game_GetPhase(g) != C.PHASE_AUCTION {
 		return C.ERR_WRONG_STATE
 	}
-	if b < C.BID_NONE || b > C.BID_7NT {
+	if b <= C.BID_NONE || b > C.BID_7NT {
 		return C.ERR_INVALID_BID
 	}
 
 	for i := 0; i < 38; i++ {
 		if g.auction.bids[i] == C.BID_NONE {
-			if b >= C.BID_2CLUBS {
+			if b >= C.BID_1CLUBS {
 				if i > 0 {
 					if b > g.auction.bids[i-1] {
 						g.auction.bids[i] = b
@@ -447,7 +447,7 @@ func Game_Bid(g *C.game_t, b C.bid_t) C.err_t {
 						return C.ERR_INVALID_BID
 					}
 				} else {
-					if b > C.BID_PASS && b < C.BID_2CLUBS {
+					if b > C.BID_PASS && b < C.BID_1CLUBS {
 						return C.ERR_INVALID_BID
 					}
 					g.auction.bids[i] = b
