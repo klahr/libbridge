@@ -8,6 +8,9 @@ int play() {
 	//char* state = "D E EW 6.97J3.5K6AJ.5A6 J8K7A.5T.82.T287 T54.84AQ.3.KJ493 Q923.K62.Q9T47.Q\nA 2NT 3D Pass Pass Pass\nT 2C 4C 7C TC\nT 4D 6D 8D";
 	char* state = "D E EW 6.97J3.5K6AJ.5A6 J8K7A.5T.82.T287 T54.84AQ.3.KJ493 Q923.K62.Q9T47.Q";
 	Game_InitWithState(&g, state);
+	char buffer[1024] = {0};
+	Game_GetStateJson(&g, buffer, 1024);
+	printf("%s\n", buffer);
 
 	char input[32];
 

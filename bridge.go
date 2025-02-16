@@ -174,6 +174,7 @@ typedef struct {
 */
 import "C"
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"unsafe"
@@ -276,10 +277,6 @@ func Game_GetContract(g *C.game_t) C.contract_t {
 					bid:     C.bid_t(g.auction.bids[i]),
 					doubled: C.int(doubled),
 				}
-			}
-			return C.contract_t{
-				bid:     C.BID_PASS,
-				doubled: 0,
 			}
 		}
 		if g.auction.bids[i] == C.BID_NONE {
@@ -522,6 +519,101 @@ func Game_GetCurrentTrick(g *C.game_t) C.trick_t {
 		}
 	}
 	return C.trick_t{}
+}
+
+//export Game_GetStateJson
+func Game_GetStateJson(g *C.game_t, buffer *C.char, size C.int) C.int {
+	type Player struct {
+		Clubs    string `json:"clubs"`
+		Diamonds string `json:"diamonds"`
+		Hearts   string `json:"hearts"`
+		Spades   string `json:"spades"`
+	}
+
+	type Trick struct {
+		Cards []string `json:"cards"`
+	}
+
+	type State struct {
+		Dealer     string   `json:"dealer"`
+		Vulnerable string   `json:"vulnerable"`
+		Players    []Player `json:"players"`
+		Auction    []string `json:"auction"`
+		Tricks     []Trick  `json:"tricks"`
+	}
+
+	s := State{
+		Dealer:     string(ToDealer(int(g.dealer))),
+		Vulnerable: ToVulnerable(int(g.vulnerable)),
+	}
+
+	for i := 0; i < 4; i++ {
+		clubs := ""
+		diamonds := ""
+		hearts := ""
+		spades := ""
+		for j := 0; j < 13; j++ {
+			c := ToCard(int(g.players[i].hand[j]))
+			switch c[1] {
+			case 'C':
+				clubs += string(c[0])
+			case 'D':
+				diamonds += string(c[0])
+			case 'H':
+				hearts += string(c[0])
+			case 'S':
+				spades += string(c[0])
+			}
+		}
+		s.Players = append(s.Players, Player{
+			Clubs:    clubs,
+			Diamonds: diamonds,
+			Hearts:   hearts,
+			Spades:   spades,
+		})
+	}
+
+	for i := 0; i < 38; i++ {
+		if g.auction.bids[i] == C.BID_NONE {
+			break
+		}
+		s.Auction = append(s.Auction, ToBid(int(g.auction.bids[i])))
+	}
+
+	for i := 0; i < 13; i++ {
+		trick := Trick{}
+		for j := 0; j < 4; j++ {
+			if g.tricks[i].cards[j] == C.CARD_NONE {
+				break
+			}
+			trick.Cards = append(trick.Cards, ToCard(int(g.tricks[i].cards[j])))
+		}
+		if len(trick.Cards) == 0 {
+			break
+		}
+		s.Tricks = append(s.Tricks, trick)
+	}
+
+	var result []byte
+	if b, err := json.Marshal(s); err == nil {
+		result = b
+	} else {
+		result = []byte(`{"error": "json.Marshal failed"}`)
+	}
+
+	maxCopy := size - 1
+	if maxCopy < 0 {
+		maxCopy = 0
+	}
+
+	dst := unsafe.Slice((*byte)(unsafe.Pointer(buffer)), size)
+	copy(dst[:maxCopy], result)
+
+	if size > 0 {
+		dst[maxCopy] = 0
+	}
+
+	return C.int(len(result))
 }
 
 //export Game_GetState
