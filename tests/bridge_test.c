@@ -5,7 +5,8 @@
 int play() {
 	game_t g;
 	//Game_Init(&g, SEAT_EAST, PAIR_NONE);
-	char* state = "D E EW 6.97J3.5K6AJ.5A6 J8K7A.5T.82.T287 T54.84AQ.3.KJ493 Q923.K62.Q9T47.Q\nA 2NT 3D Pass Pass Pass\nT 2C 4C 7C TC\nT 4D 6D 8D";
+	//char* state = "D E EW 6.97J3.5K6AJ.5A6 J8K7A.5T.82.T287 T54.84AQ.3.KJ493 Q923.K62.Q9T47.Q\nA 2NT 3D Pass Pass Pass\nT 2C 4C 7C TC\nT 4D 6D 8D";
+	char* state = "D E EW 6.97J3.5K6AJ.5A6 J8K7A.5T.82.T287 T54.84AQ.3.KJ493 Q923.K62.Q9T47.Q";
 	Game_InitWithState(&g, state);
 
 	char input[32];
@@ -34,12 +35,12 @@ int play() {
 		char command[32];
 		int value;
 		if (sscanf(input, "%s %d", command, &value) == 2) {
-			if (strcmp(command, "bid") == 0) {
+			if (strcmp(command, "bid") == 0 || strcmp(command, "b") == 0) {
 				int res = Game_Bid(&g, value);
 				if (res != ERR_NONE) {
 					printf("invalid bid (%d)\n", res);
 				}
-			} else if (strcmp(command, "play") == 0) {
+			} else if (strcmp(command, "play") == 0 || strcmp(command, "p") == 0) {
 				int res = Game_PlayCard(&g, value);
 				if (res != ERR_NONE) {
 					printf("invalid play (%d)\n", res);

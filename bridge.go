@@ -277,6 +277,10 @@ func Game_GetContract(g *C.game_t) C.contract_t {
 					doubled: C.int(doubled),
 				}
 			}
+			return C.contract_t{
+				bid:     C.BID_PASS,
+				doubled: 0,
+			}
 		}
 		if g.auction.bids[i] == C.BID_NONE {
 			continue
@@ -343,8 +347,24 @@ func Game_IsPlayed(g *C.game_t, c C.card_t) bool {
 	return false
 }
 
+func Game_CardFollowsRules(g *C.game_t, p *C.player_t, c C.card_t) bool {
+	t := Game_GetCurrentTrick(g)
+	trickSuit := Game_GetSuit(t.cards[0])
+	playSuit := Game_GetSuit(c)
+	if trickSuit == playSuit {
+		return true
+	}
+	for i := 0; i < len(p.hand); i++ {
+		hc := p.hand[i]
+		if Game_GetSuit(hc) == playSuit && !Game_IsPlayed(g, hc) {
+			return false
+		}
+	}
+	return true
+}
+
 func Game_IsPlayable(g *C.game_t, p *C.player_t, c C.card_t) bool {
-	return Game_HasCard(p, c) && !Game_IsPlayed(g, c)
+	return Game_HasCard(p, c) && !Game_IsPlayed(g, c) && Game_CardFollowsRules(g, p, c)
 }
 
 //export Game_GetTrump
@@ -475,6 +495,33 @@ func Game_PlayCard(g *C.game_t, c C.card_t) C.err_t {
 		}
 	}
 	return C.ERR_INVALID_CARD
+}
+
+func Game_GetSuit(c C.card_t) C.suit_t {
+	if c == C.CARD_NONE {
+		return C.SUIT_NONE
+	}
+	if c <= C.CARD_KCLUBS {
+		return C.SUIT_CLUBS
+	} else if c <= C.CARD_KDIAMONDS {
+		return C.SUIT_DIAMONDS
+	} else if c <= C.CARD_KHEARTS {
+		return C.SUIT_HEARTS
+	} else if c <= C.CARD_KSPADES {
+		return C.SUIT_SPADES
+	}
+	return C.CARD_NONE
+}
+
+func Game_GetCurrentTrick(g *C.game_t) C.trick_t {
+	for i := 0; i < 13; i++ {
+		for j := 0; j < 4; j++ {
+			if g.tricks[i].cards[j] == C.CARD_NONE {
+				return g.tricks[i]
+			}
+		}
+	}
+	return C.trick_t{}
 }
 
 //export Game_GetState
