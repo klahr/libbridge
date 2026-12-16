@@ -12,7 +12,7 @@ This repository provides a robust implementation of the card game Bridge, writte
 
 ## Installation
 ```bash
-$ git clone https://git.sr.ht:~/klahr/libbridge
+$ git clone https://github.com/klahr/libbridge
 $ make
 $ sudo make install
 $ sudo make uninstall # to uninstall
@@ -56,7 +56,7 @@ T <Card> ...
 ```
 
 ## Maintainers
-[~klahr](https://sr.ht/~klahr)
+[~klahr](https://github.com/klahr)
 
 ## Contributing
 We enthusiastically encourage and welcome contributions.
